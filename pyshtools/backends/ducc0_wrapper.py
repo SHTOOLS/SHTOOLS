@@ -81,7 +81,7 @@ def _ralm2cilm(alm, lmax):
     return cilm
 
 
-def _apply_norm(alm, lmax, norm, csphase, reverse):
+def _apply_norm(alm, lmax, norm, csphase, reverse, cplx=False):
     lnorm = _get_norm(lmax, norm)
     if reverse:
         lnorm = 1.0 / lnorm
@@ -117,6 +117,11 @@ def _apply_norm(alm, lmax, norm, csphase, reverse):
                 fct[m:] *= _np.sqrt((r[m:] + m) * (r[m:] - m + 1))
                 alm[ofs: ofs + lmax + 1 - m] *= fct[m:]
                 ofs += lmax + 1 - m
+        # _ccilm2alm* and _add*part assume that real m>0 harmonics are
+        # sqrt(2) times the complex ones. This does not hold for unnormalized
+        # harmonics, where both use the same P_lm.
+        if cplx:
+            alm[lmax + 1:] *= _np.sqrt(0.5) if reverse else _np.sqrt(2.0)
     return alm
 
 
@@ -644,14 +649,14 @@ def MakeGridDHC(
     """ # noqa
     lmax, lmax_calc, cilm = _prep_lmax(lmax, lmax_calc, cilm)
     alm = _ccilm2almi(cilm)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, False)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, False, cplx=True)
     res = _np.empty(
         [2 * lmax + 2 + extend, sampling * (2 * lmax + 2) + extend],
         dtype=_np.complex128,
     )
     _synthesize_DH(alm, lmax_calc, extend, res.imag)
     alm = _ccilm2almr(cilm)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, False)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, False, cplx=True)
     _synthesize_DH(alm, lmax_calc, extend, res.real)
     return res
 
@@ -825,10 +830,10 @@ def SHExpandDHC(griddh, norm=1, sampling=1, csphase=1, lmax_calc=None):
     lmax = griddh.shape[0] // 2 - 1 if lmax_calc is None else lmax_calc
     res = _np.zeros((2, lmax + 1, lmax + 1), dtype=_np.complex128)
     alm = _analyze_DH(_fixdtype(griddh.real), lmax_calc)
-    alm = _apply_norm(alm, lmax, norm, csphase, True)
+    alm = _apply_norm(alm, lmax, norm, csphase, True, cplx=True)
     _addRealpart(res, alm)
     alm = _analyze_DH(_fixdtype(griddh.imag), lmax_calc)
-    alm = _apply_norm(alm, lmax, norm, csphase, True)
+    alm = _apply_norm(alm, lmax, norm, csphase, True, cplx=True)
     _addImagpart(res, alm)
     return res
 
@@ -990,11 +995,11 @@ def MakeGridGLQC(
     """ # noqa
     lmax, lmax_calc, cilm = _prep_lmax(lmax, lmax_calc, cilm)
     alm = _ccilm2almi(cilm)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, False)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, False, cplx=True)
     res = _np.empty([lmax + 1, 2 * lmax + 1 + extend], dtype=_np.complex128)
     _synthesize_GLQ(alm, lmax_calc, extend, res.imag)
     alm = _ccilm2almr(cilm)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, False)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, False, cplx=True)
     _synthesize_GLQ(alm, lmax_calc, extend, res.real)
     return res
 
@@ -1153,10 +1158,10 @@ def SHExpandGLQC(gridglq, w=None, zero=None, norm=1, csphase=1,
         raise RuntimeError("lmax_calc too high")
     res = _np.zeros((2, lmax_calc + 1, lmax_calc + 1), dtype=_np.complex128)
     alm = _analyze_GLQ(_fixdtype(gridglq.real), lmax_calc)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, True)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, True, cplx=True)
     _addRealpart(res, alm)
     alm = _analyze_GLQ(_fixdtype(gridglq.imag), lmax_calc)
-    alm = _apply_norm(alm, lmax_calc, norm, csphase, True)
+    alm = _apply_norm(alm, lmax_calc, norm, csphase, True, cplx=True)
     _addImagpart(res, alm)
     return res
 
