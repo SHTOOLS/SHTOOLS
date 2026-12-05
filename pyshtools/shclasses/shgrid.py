@@ -2719,7 +2719,7 @@ class DHComplexGrid(SHGrid):
             norm = 1
         elif normalization.lower() == 'schmidt':
             norm = 2
-        elif normalization.lower() == 'schmidt':
+        elif normalization.lower() == 'unnorm':
             norm = 3
         elif normalization.lower() == 'ortho':
             norm = 4
