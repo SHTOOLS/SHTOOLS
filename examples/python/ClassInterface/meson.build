@@ -19,3 +19,10 @@ test(
          meson.current_source_dir() / '../../ExampleDataFiles'],
   timeout: 120,
   suite: 'python')
+
+test(
+  'TestExpandPoints',
+  python,
+  args: files('TestExpandPoints.py'),
+  timeout: 120,
+  suite: 'python')

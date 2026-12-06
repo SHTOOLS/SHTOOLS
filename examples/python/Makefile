@@ -21,6 +21,7 @@ SHELL=/bin/sh
 EXAMPLES = \
 	ClassInterface/ClassExample.py \
 	ClassInterface/WindowExample.py \
+	ClassInterface/TestExpandPoints.py \
 	GlobalSpectralAnalysis/GlobalSpectralAnalysis.py \
 	IOStorageConversions/SHConversions.py \
 	IOStorageConversions/SHStorage.py \
@@ -41,6 +42,7 @@ EXAMPLES = \
 EXAMPLES-NO-TIMING = \
 	ClassInterface/ClassExample.py \
 	ClassInterface/WindowExample.py \
+	ClassInterface/TestExpandPoints.py \
 	GlobalSpectralAnalysis/GlobalSpectralAnalysis.py \
 	IOStorageConversions/SHConversions.py \
 	IOStorageConversions/SHStorage.py \

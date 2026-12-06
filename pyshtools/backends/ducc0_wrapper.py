@@ -1250,3 +1250,150 @@ def MakeGradientDH(
     if radius is not None:
         res *= 1.0 / radius
     return res
+
+
+# Requested accuracy of synthesis_general. ducc0 0.33 to 0.42 accept values
+# down to about 1e-14 in double precision. 1e-13 gives agreement with
+# MakeGridPoint at the level of round-off (about 1e-14 relative to the maximum
+# of the function) and takes about 10-25% more time than 1e-10. The errors
+# with 1e-10 are up to about 3e-11 at lmax 15 and about 3e-13 for lmax of 100
+# or more.
+_POINT_EPSILON = 1e-13
+
+
+def _point_loc(lat, lon):
+    """Return the (colatitude, longitude) array in radians used by ducc0 for
+    the points with finite coordinates, and the boolean mask of these points.
+
+    lat and lon are in degrees and are flattened. The mask of a MaskedArray is
+    ignored.
+    """
+    lat = _np.asarray(lat, dtype=_np.float64).ravel()
+    lon = _np.asarray(lon, dtype=_np.float64).ravel()
+    finite = _np.isfinite(lat) & _np.isfinite(lon)
+    theta = _np.deg2rad(90.0 - lat[finite])
+    # MakeGridPoint uses lat only through sin(lat): reflect colatitudes
+    # outside of [0, pi] in the same way.
+    outside = (theta < 0.0) | (theta > _np.pi)
+    theta[outside] = _np.abs(_np.mod(theta[outside] + _np.pi, 2 * _np.pi)
+                             - _np.pi)
+    loc = _np.empty((theta.size, 2), dtype=_np.float64)
+    loc[:, 0] = theta
+    loc[:, 1] = _np.mod(_np.deg2rad(lon[finite]), 2 * _np.pi)
+    return loc, finite
+
+
+def _synthesize_points(alm, lmax, loc):
+    return ducc0.sht.synthesis_general(
+        alm=alm.reshape((1, -1)),
+        spin=0,
+        lmax=lmax,
+        loc=loc,
+        epsilon=_POINT_EPSILON,
+        nthreads=nthreads,
+    )[0]
+
+
+def MakeGridPoints(cilm, lat, lon, lmax=None, norm=1, csphase=1):
+    """Evaluate a real function expressed in real spherical harmonics at a set of
+    points.
+
+    Usage
+    -----
+    values = MakeGridPoints (cilm, lat, lon, [lmax, norm, csphase])
+
+    Returns
+    -------
+    values : float, ndarray
+        Value of the function at each point, with the same shape as lat.
+
+    Parameters
+    ----------
+    cilm : float, dimension (2, lmaxin+1, lmaxin+1)
+        The real spherical harmonic coefficients of the function. The coefficients
+        cilm[0,l,m] and cilm[1,l,m] refer to the "cosine" (Clm) and "sine" (Slm)
+        coefficients, respectively.
+    lat : float, ndarray
+        Latitude of the points in degrees.
+    lon : float, ndarray, same shape as lat
+        Longitude of the points in degrees.
+    lmax : optional, integer, default = lmaxin
+        The maximum spherical harmonic degree used in evaluating the function. This
+        must be less than or equal to lmaxin.
+    norm : optional, integer, default = 1
+        1 = 4-pi (geodesy) normalized harmonics; 2 = Schmidt semi-normalized
+        harmonics; 3 = unnormalized harmonics;  4 = orthonormal harmonics.
+    csphase : optional, integer, default = 1
+        1 (default) = do not apply the Condon-Shortley phase factor to the
+        associated Legendre functions; -1 = append the Condon-Shortley phase factor
+        of (-1)^m to the associated Legendre functions.
+
+    Description
+    -----------
+    MakeGridPoints gives the same values as calling MakeGridPoint for each point,
+    but evaluates all points together with ducc0.sht.synthesis_general. This has
+    a fixed cost, and is much faster than MakeGridPoint when there are many
+    points. The value is NaN for points with a NaN or infinite coordinate.
+    """ # noqa
+    _, lmax, cilm = _prep_lmax(None, lmax, cilm)
+    loc, finite = _point_loc(lat, lon)
+    # MakeGridPoint returns NaN for NaN or infinite coordinates, which
+    # synthesis_general does not accept.
+    values = _np.full(finite.shape, _np.nan)
+    if loc.shape[0] > 0:
+        alm = _make_alm(cilm, lmax, norm, csphase)
+        values[finite] = _synthesize_points(alm, lmax, loc)
+    return values.reshape(_np.shape(lat))
+
+
+def MakeGridPointsC(cilm, lat, lon, lmax=None, norm=1, csphase=1):
+    """Evaluate a complex function expressed in complex spherical harmonics at a set
+    of points.
+
+    Usage
+    -----
+    values = MakeGridPointsC (cilm, lat, lon, [lmax, norm, csphase])
+
+    Returns
+    -------
+    values : complex, ndarray
+        Value of the function at each point, with the same shape as lat.
+
+    Parameters
+    ----------
+    cilm : complex, dimension (2, lmaxin+1, lmaxin+1)
+        The complex spherical harmonic coefficients of the function.  The first
+        index specifies the coefficient corresponding to the positive and negative
+        order of m, respectively, with Clm=cilm[0,l,m] and Cl,-m=cilm[1,l,m)].
+    lat : float, ndarray
+        Latitude of the points in degrees.
+    lon : float, ndarray, same shape as lat
+        Longitude of the points in degrees.
+    lmax : optional, integer, default = lmaxin
+        The maximum spherical harmonic degree used in evaluating the function. This
+        must be less than or equal to lmaxin.
+    norm : optional, integer, default = 1
+        1 = 4-pi (geodesy) normalized harmonics; 2 = Schmidt semi-normalized
+        harmonics; 3 = unnormalized harmonics;  4 = orthonormal harmonics.
+    csphase : optional, integer, default = 1
+        1 (default) = do not apply the Condon-Shortley phase factor to the
+        associated Legendre functions; -1 = append the Condon-Shortley phase factor
+        of (-1)^m to the associated Legendre functions.
+
+    Description
+    -----------
+    MakeGridPointsC gives the same values as calling MakeGridPointC for each
+    point, but evaluates all points together with ducc0.sht.synthesis_general.
+    The real and imaginary parts of the function are computed by two separate
+    syntheses. The value is NaN for points with a NaN or infinite coordinate.
+    """ # noqa
+    _, lmax, cilm = _prep_lmax(None, lmax, cilm)
+    loc, finite = _point_loc(lat, lon)
+    values = _np.full(finite.shape, _np.nan + 1j * _np.nan)
+    if loc.shape[0] > 0:
+        for part, ccilm2alm in ((values.real, _ccilm2almr),
+                                (values.imag, _ccilm2almi)):
+            alm = _apply_norm(ccilm2alm(cilm), lmax, norm, csphase, False,
+                              cplx=True)
+            part[finite] = _synthesize_points(alm, lmax, loc)
+    return values.reshape(_np.shape(lat))

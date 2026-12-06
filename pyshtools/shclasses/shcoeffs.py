@@ -2274,8 +2274,10 @@ class SHCoeffs(object):
         Usage
         -----
         f = x.expand([grid, lmax, lmax_calc, zeros, backend, name, nthreads])
-        g = x.expand(lat=lat, lon=lon, [lmax_calc, degrees])
-        g = x.expand(colat=colat, lon=lon, [lmax_calc, degrees])
+        g = x.expand(lat=lat, lon=lon, [lmax_calc, degrees, backend,
+                                        nthreads])
+        g = x.expand(colat=colat, lon=lon, [lmax_calc, degrees, backend,
+                                            nthreads])
 
         Returns
         -------
@@ -2309,12 +2311,18 @@ class SHCoeffs(object):
             The cos(colatitude) nodes used in the Gauss-Legendre Quadrature
             grids.
         backend : str, optional, default = preferred_backend()
-            Name of the preferred backend, either 'shtools' or 'ducc'.
+            Name of the preferred backend, either 'shtools' or 'ducc'. When
+            evaluating the function at a list of coordinates, the default is
+            'shtools'. The 'ducc' backend is faster when many points are
+            evaluated in one call, but its setup cost for each call grows
+            rapidly with lmax (about 7 ms for lmax 360 and 0.6 s for lmax 2190
+            with one thread). For a few points, 'shtools' is faster.
         name : str, optional, default = self.name
             The name of the dataset.
         nthreads : int, optional, default = 1
-            Number of threads to use for the 'ducc' backend. Setting this
-            parameter to 0 will use as many threads as there are hardware
+            Number of threads to use for the 'ducc' backend, for both the
+            global grids and the evaluation at a list of coordinates. Setting
+            this parameter to 0 will use as many threads as there are hardware
             threads on the system.
 
         Notes
@@ -2333,6 +2341,8 @@ class SHCoeffs(object):
         if (lat is not None or colat is not None) and lon is not None:
             if lmax_calc is None:
                 lmax_calc = self.lmax
+            if backend is None:
+                backend = 'shtools'
 
             if colat is not None:
                 if degrees:
@@ -2346,7 +2356,8 @@ class SHCoeffs(object):
                     lat = temp - colat
 
             values = self._expand_coord(lat=lat, lon=lon, degrees=degrees,
-                                        lmax_calc=lmax_calc)
+                                        lmax_calc=lmax_calc, backend=backend,
+                                        nthreads=nthreads)
             return values
 
         else:
@@ -4378,7 +4389,7 @@ class SHRealCoeffs(SHCoeffs):
                                     copy=False, name=name)
         return gridout
 
-    def _expand_coord(self, lat, lon, lmax_calc, degrees):
+    def _expand_coord(self, lat, lon, lmax_calc, degrees, backend, nthreads):
         """Evaluate the function at the coordinates lat and lon."""
         if self.normalization == '4pi':
             norm = 1
@@ -4406,12 +4417,31 @@ class SHRealCoeffs(SHCoeffs):
                              'Input types are {:s} and {:s}.'
                              .format(repr(type(lat)), repr(type(lon))))
 
+        module = backend_module(backend=backend, nthreads=nthreads)
+        use_ducc = backend.lower() == 'ducc'
+
         if isinstance(lat, (int, float, _np.float64)):
+            if use_ducc:
+                # 0-d array, like the shtools MakeGridPoint.
+                return module.MakeGridPoints(
+                    self.coeffs, lat=latin, lon=lonin, lmax=lmax_calc,
+                    norm=norm, csphase=self.csphase)
             return _shtools.MakeGridPoint(self.coeffs, lat=latin, lon=lonin,
                                           lmax=lmax_calc, norm=norm,
                                           csphase=self.csphase)
         elif isinstance(lat, _np.ndarray):
             values = _np.empty_like(lat, dtype=_np.float64)
+            if use_ducc:
+                if lat.shape != lon.shape:
+                    raise ValueError(
+                        'lat and lon must have the same shape. ' +
+                        'Input shapes are {:s} and {:s}.'
+                        .format(repr(lat.shape), repr(lon.shape)))
+                # Writing to the ndarray view keeps the mask of a MaskedArray.
+                values.view(_np.ndarray)[...] = module.MakeGridPoints(
+                    self.coeffs, lat=latin, lon=lonin, lmax=lmax_calc,
+                    norm=norm, csphase=self.csphase)
+                return values
             for v, latitude, longitude in _np.nditer([values, latin, lonin],
                                                      op_flags=['readwrite']):
                 v[...] = _shtools.MakeGridPoint(self.coeffs, lat=latitude,
@@ -4420,6 +4450,13 @@ class SHRealCoeffs(SHCoeffs):
                                                 csphase=self.csphase)
             return values
         elif isinstance(lat, list):
+            npoints = min(len(lat), len(lon))
+            if use_ducc:
+                values = module.MakeGridPoints(
+                    self.coeffs, lat=latin[:npoints], lon=lonin[:npoints],
+                    lmax=lmax_calc, norm=norm, csphase=self.csphase)
+                # 0-d arrays, like the shtools MakeGridPoint.
+                return [values[i, ...] for i in range(npoints)]
             values = []
             for latitude, longitude in zip(latin, lonin):
                 values.append(
@@ -4672,7 +4709,7 @@ class SHComplexCoeffs(SHCoeffs):
                                     copy=False, name=name)
         return gridout
 
-    def _expand_coord(self, lat, lon, lmax_calc, degrees):
+    def _expand_coord(self, lat, lon, lmax_calc, degrees, backend, nthreads):
         """Evaluate the function at the coordinates lat and lon."""
         if self.normalization == '4pi':
             norm = 1
@@ -4700,12 +4737,31 @@ class SHComplexCoeffs(SHCoeffs):
                              'Input types are {:s} and {:s}.'
                              .format(repr(type(lat)), repr(type(lon))))
 
+        module = backend_module(backend=backend, nthreads=nthreads)
+        use_ducc = backend.lower() == 'ducc'
+
         if isinstance(lat, (int, float, _np.float64)):
+            if use_ducc:
+                # 0-d array, like the shtools MakeGridPointC.
+                return module.MakeGridPointsC(
+                    self.coeffs, lat=latin, lon=lonin, lmax=lmax_calc,
+                    norm=norm, csphase=self.csphase)
             return _shtools.MakeGridPointC(self.coeffs, lat=latin, lon=lonin,
                                            lmax=lmax_calc, norm=norm,
                                            csphase=self.csphase)
         elif isinstance(lat, _np.ndarray):
             values = _np.empty_like(lat, dtype=_np.complex128)
+            if use_ducc:
+                if lat.shape != lon.shape:
+                    raise ValueError(
+                        'lat and lon must have the same shape. ' +
+                        'Input shapes are {:s} and {:s}.'
+                        .format(repr(lat.shape), repr(lon.shape)))
+                # Writing to the ndarray view keeps the mask of a MaskedArray.
+                values.view(_np.ndarray)[...] = module.MakeGridPointsC(
+                    self.coeffs, lat=latin, lon=lonin, lmax=lmax_calc,
+                    norm=norm, csphase=self.csphase)
+                return values
             for v, latitude, longitude in _np.nditer([values, latin, lonin],
                                                      op_flags=['readwrite']):
                 v[...] = _shtools.MakeGridPointC(self.coeffs, lat=latitude,
@@ -4714,6 +4770,13 @@ class SHComplexCoeffs(SHCoeffs):
                                                  csphase=self.csphase)
             return values
         elif isinstance(lat, list):
+            npoints = min(len(lat), len(lon))
+            if use_ducc:
+                values = module.MakeGridPointsC(
+                    self.coeffs, lat=latin[:npoints], lon=lonin[:npoints],
+                    lmax=lmax_calc, norm=norm, csphase=self.csphase)
+                # 0-d arrays, like the shtools MakeGridPointC.
+                return [values[i, ...] for i in range(npoints)]
             values = []
             for latitude, longitude in zip(latin, lonin):
                 values.append(
