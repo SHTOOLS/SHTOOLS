@@ -31,6 +31,7 @@ EXAMPLES = \
 	GravMag/TestCT.py \
 	Other/TestOther.py \
 	TestLegendre/TestLegendre.py \
+	Backends/TestBackends.py \
 	TimingAccuracy/TimingAccuracyDH.py \
 	TimingAccuracy/TimingAccuracyDHC.py \
 	TimingAccuracy/TimingAccuracyGLQ.py \
@@ -50,6 +51,7 @@ EXAMPLES-NO-TIMING = \
 	GravMag/TestCT.py \
 	Other/TestOther.py \
 	TestLegendre/TestLegendre.py \
+	Backends/TestBackends.py \
 	$(EMPTY)
 
 define run-example
