@@ -2,8 +2,11 @@
 """
 This script will run all jupyter notebooks in order to test for errors.
 
-Note that 'localized-spectral-analysis.ipynb' is not run as this causes
-problems for github as a result of the large datasets.
+Note that the following are not run as the large datasets cause problems
+for github:
+
+    * localized-spectral-analysis.ipynb
+    * low-level-spherical-harmonic-analyses.ipynb
 """
 import sys
 import os
@@ -17,7 +20,7 @@ notebooks = ('grids-and-coefficients.ipynb',
              #  'localized-spectral-analysis.ipynb',
              'gravity-and-magnetic-fields.ipynb',
              'plotting-maps.ipynb',
-             'low-level-spherical-harmonic-analyses.ipynb',
+             #  'low-level-spherical-harmonic-analyses.ipynb',
              'advanced-localized-spectral-analysis.ipynb',
              'advanced-shcoeffs-and-shgrid-usage.ipynb',
              'spherical-harmonic-normalizations.ipynb',
