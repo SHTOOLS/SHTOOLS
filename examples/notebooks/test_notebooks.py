@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
 This script will run all jupyter notebooks in order to test for errors.
+
+Note that 'localized-spectral-analysis.ipynb' is not run as this causes
+problems for github as a result of the large datasets.
 """
 import sys
 import os
@@ -11,7 +14,7 @@ if os.path.dirname(sys.argv[0]) != '':
     os.chdir(os.path.dirname(sys.argv[0]))
 
 notebooks = ('grids-and-coefficients.ipynb',
-             'localized-spectral-analysis.ipynb',
+             #  'localized-spectral-analysis.ipynb',
              'gravity-and-magnetic-fields.ipynb',
              'plotting-maps.ipynb',
              'low-level-spherical-harmonic-analyses.ipynb',
