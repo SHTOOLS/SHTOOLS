@@ -2,11 +2,12 @@
 """
 This script will run all jupyter notebooks in order to test for errors.
 
-Note that the following are not run as the large datasets cause problems
-for github:
+Note that the following are not run as an Earth datasets cause problems
+for github. It is possible the website blocks github access:
 
     * localized-spectral-analysis.ipynb
     * low-level-spherical-harmonic-analyses.ipynb
+    * advanced-shwindow-usage.ipynb
 """
 import sys
 import os
@@ -24,7 +25,7 @@ notebooks = ('grids-and-coefficients.ipynb',
              'advanced-localized-spectral-analysis.ipynb',
              'advanced-shcoeffs-and-shgrid-usage.ipynb',
              'spherical-harmonic-normalizations.ipynb',
-             'advanced-shwindow-usage.ipynb',
+             #  'advanced-shwindow-usage.ipynb',
              '3d-plots.ipynb')
 
 if sys.version_info.major == 3:
