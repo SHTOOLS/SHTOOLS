@@ -10,6 +10,7 @@ Gravity
 GMM3             :  Genova et al. (2016)
 GMM3_RM1_1E0     :  Goossens et al. (2017)
 MRO120F          :  Konopliv et al. (2020)
+MRO120G          :  Konopliv et al. (2026)
 
 Magnetic field
 --------------
@@ -175,6 +176,39 @@ def MRO120F(lmax=120):
     return _SHGravCoeffs.from_file(fname, lmax=lmax, header_units='km',
                                    r0_index=0, gm_index=1, errors=True,
                                    omega=_omega.value, name='MRO120F (Mars)',
+                                   encoding='utf-8')
+
+
+def MRO120G(lmax=120):
+    '''
+    MRO120G is a JPL 120 degree and order spherical harmonic model of the
+    gravitational potential of Mars. This model applies a Kaula constraint for
+    degrees greater than 80.
+
+    Parameters
+    ----------
+    lmax : int, optional
+        The maximum spherical harmonic degree to return.
+
+    Reference
+    ---------
+    Konopliv, A. S., Park, R. S., Maistre, S. L., Yseboodt, M., Baland, R.-M.
+        (2026). Updated Mars Orientation and Gravity Field and Indication of
+        Decadal Changes in Rotation Rate. The Planetary Science Journal, 7(9),
+        212. https://doi.org/10.3847/PSJ/ae9ba7
+    '''
+    if lmax < 0:
+        lmax = 120
+
+    fname = _retrieve(
+        url="https://pds-geosciences.wustl.edu/mro/mro-m-rss-5-sdp-v1/mrors_1xxx/data/shadr/jgmro_120g_sha.tab",  # noqa: E501
+        known_hash="sha256:b296318066d6e8b8ab5a3ca4878d99635f1cf0e977c39e3efb3f36bfcb06a569",  # noqa: E501
+        downloader=_HTTPDownloader(progressbar=True),
+        path=_os_cache('pyshtools'),
+    )
+    return _SHGravCoeffs.from_file(fname, lmax=lmax, header_units='km',
+                                   r0_index=0, gm_index=1, errors=True,
+                                   omega=_omega.value, name='MRO120G (Mars)',
                                    encoding='utf-8')
 
 

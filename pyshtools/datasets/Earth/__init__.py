@@ -14,6 +14,7 @@ GGM05C                     :  Ries et al. (2016); degree 360
 GOCO06S                    :  Kvas et al. (2019); degree 300, satellite only
 EIGEN_GRGS_RL04_MEAN_FIELD :  Lemoine et al. (2019); degree 300, satellite only
 XGM2019E                   :  Zingerle et al. (2019); degree 2190
+GOCO2025S                  :  Öhlinger et al. (2025); degree 300, satellite only
 
 Magnetic field
 --------------
@@ -60,7 +61,7 @@ def EGM2008(lmax=2190):
         lmax = 2190
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/c50128797a9cb62e936337c890e4425f03f0461d7329b09a8cc8561504465340/EGM2008.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/c50128797a9cb62e936337c890e4425f03f0461d7329b09a8cc8561504465340/EGM2008.gfc",  # noqa: E501
         known_hash="sha256:ab5b524da073e63b5bdceb7ca47a0de07a26dd44a1c5798f39fc98dc80af70fd",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
@@ -90,13 +91,13 @@ def EIGEN_6C4(lmax=2190):
         Flechtner, F., Balmino, G., Barthelmes, F., Biancale, R. (2014).
         EIGEN-6C4 The latest combined global gravity field model including GOCE
         data up to degree and order 2190 of GFZ Potsdam and GRGS Toulouse, GFZ
-        Data Services, http://doi.org/10.5880/icgem.2015.1.
+        Data Services, https://doi.org/10.5880/icgem.2015.1.
     '''
     if lmax < 0:
         lmax = 2190
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/7fd8fe44aa1518cd79ca84300aef4b41ddb2364aef9e82b7cdaabdb60a9053f1/EIGEN-6C4.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/7fd8fe44aa1518cd79ca84300aef4b41ddb2364aef9e82b7cdaabdb60a9053f1/EIGEN-6C4.gfc",  # noqa: E501
         known_hash="sha256:2ac274a66a25fb25bdddcec7074669867939345ad003bbc1ece3967450d48dc1",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
@@ -124,13 +125,13 @@ def GGM05C(lmax=360):
     Ries, J., Bettadpur, S., Eanes, R., Kang, Z., Ko, U., McCullough, C.,
         Nagel, P., Pie, N., Poole, S., Richter, T., Save, H., Tapley, B.
         (2016). The Combined Gravity Model GGM05C, GFZ Data Services,
-        http://doi.org/10.5880/icgem.2016.002.
+        https://doi.org/10.5880/icgem.2016.002.
     '''
     if lmax < 0:
         lmax = 360
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/778a683780a5b0ad3163f4772b97b9075a0a13c389d2bd8ea3f891b64cfa383d/GGM05C.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/778a683780a5b0ad3163f4772b97b9075a0a13c389d2bd8ea3f891b64cfa383d/GGM05C.gfc",  # noqa: E501
         known_hash="sha256:efb1781e748969dab2721f45365cd060b5963ffe4fd497006cc786f9e5241bf2",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
@@ -157,13 +158,13 @@ def GOCO06S(lmax=300):
     Kvas, A., Mayer-Gürr, T., Krauss, S., Brockmann, J. M., Schubert, T.,
         Schuh, W.-D., Pail, R., Gruber, T., Jäggi, A., Meyer, U. (2019).
         The satellite-only gravity field model GOCO06s, GFZ Data Services,
-        http://doi.org/10.5880/ICGEM.2019.002.
+        https://doi.org/10.5880/ICGEM.2019.002.
     '''
     if lmax < 0:
         lmax = 300
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/32ec2884630a02670476f752d2a2bf1c395d8c8d6d768090ed95b4f04b0d5863/GOCO06s.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/32ec2884630a02670476f752d2a2bf1c395d8c8d6d768090ed95b4f04b0d5863/GOCO06s.gfc",  # noqa: E501
         known_hash="sha256:351d9d20b84cd2c0f52ce77146b1e3b774f408200b579ffaf98593cf3d271819",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
@@ -171,6 +172,39 @@ def GOCO06S(lmax=300):
     return _SHGravCoeffs.from_file(fname, lmax=lmax, format='icgem',
                                    errors='formal', omega=_egm2008.omega.value,
                                    name='GOCO06S (Earth)', encoding='utf-8')
+
+
+def GOCO2025S(lmax=300):
+    '''
+    GOCO2025S is a degree 300 model of the Earth's gravity field in a zero-tide
+    system. This model is based solely on satellite data. The error
+    coefficients are formal.
+
+    Parameters
+    ----------
+    lmax : int, optional
+        The maximum spherical harmonic degree to return.
+
+    Reference
+    ---------
+    Öhlinger, F., Mayer-Gürr, T., Krauß, S., Dumitraschkewitz, P.,
+        Süsser-Rechberger, B., Strasser, A., Tieber-Hubmann, C., Brockmann,
+        J. M. (2025). The satellite-only gravity field model GOCO2025s
+        [Dataset]. Graz University of Technology.
+        https://doi.org/10.3217/f48p8-8h651
+    '''
+    if lmax < 0:
+        lmax = 300
+
+    fname = _retrieve(
+        url="https://icgem.gfz.de/getmodel/gfc/b9bd89dd63d94f2191246753b8cc9616593804c098ad363782a9d189586a77f2/GOCO2025s.gfc",  # noqa: E501
+        known_hash="sha256:072d538a4a7bcd5ef13c9ee3420746887c9174cf3fbd1d8db2f92d6e168b309d",  # noqa: E501
+        downloader=_HTTPDownloader(progressbar=True),
+        path=_os_cache('pyshtools'),
+    )
+    return _SHGravCoeffs.from_file(fname, lmax=lmax, format='icgem',
+                                   errors='formal', omega=_egm2008.omega.value,
+                                   name='GOCO2025S (Earth)', encoding='utf-8')
 
 
 def EIGEN_GRGS_RL04_MEAN_FIELD(epoch=None, lmax=300):
@@ -198,7 +232,7 @@ def EIGEN_GRGS_RL04_MEAN_FIELD(epoch=None, lmax=300):
         lmax = 300
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/96e984f23a31505411d943341767e9ff082ad2c77fbbdcba1be2e393cf35110a/EIGEN-GRGS.RL04.MEAN-FIELD.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/96e984f23a31505411d943341767e9ff082ad2c77fbbdcba1be2e393cf35110a/EIGEN-GRGS.RL04.MEAN-FIELD.gfc",  # noqa: E501
         known_hash="sha256:ea5d99d84da42d0eedccb381c282604a1a42fd64d1f9e25bba796b7e8838732f",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
@@ -232,7 +266,7 @@ def XGM2019E(lmax=2190):
         lmax = 2190
 
     fname = _retrieve(
-        url="http://icgem.gfz-potsdam.de/getmodel/gfc/eeb03971cf6e533e6eeb6b010336463286dcda0846684248d5530acf8e800055/XGM2019e_2159.gfc",  # noqa: E501
+        url="https://icgem.gfz-potsdam.de/getmodel/gfc/eeb03971cf6e533e6eeb6b010336463286dcda0846684248d5530acf8e800055/XGM2019e_2159.gfc",  # noqa: E501
         known_hash="sha256:ee24f7cf68f45b44cdbf3ccbf57e7382c7667869356061419f00f2ca951861e4",  # noqa: E501
         downloader=_HTTPDownloader(progressbar=True),
         path=_os_cache('pyshtools'),
