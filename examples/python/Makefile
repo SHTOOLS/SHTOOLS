@@ -30,6 +30,7 @@ EXAMPLES = \
 	GravMag/TestGrav.py \
 	GravMag/TestCT.py \
 	Other/TestOther.py \
+	TestCC/TestCC.py \
 	TestLegendre/TestLegendre.py \
 	Backends/TestBackends.py \
 	TimingAccuracy/TimingAccuracyDH.py \
@@ -50,6 +51,7 @@ EXAMPLES-NO-TIMING = \
 	GravMag/TestGrav.py \
 	GravMag/TestCT.py \
 	Other/TestOther.py \
+	TestCC/TestCC.py \
 	TestLegendre/TestLegendre.py \
 	Backends/TestBackends.py \
 	$(EMPTY)
